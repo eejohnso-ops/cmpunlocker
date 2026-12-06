@@ -32,6 +32,11 @@ def test_patch_order_covers_patch_dir():
     assert sorted(ORDER) == sorted(p.name for p in PATCHES.glob("*.patch"))
 
 
+def test_overrides_replace_known_patches():
+    for p in PATCHES.glob("[0-9]*/*.patch"):
+        assert p.name in ORDER, "override %s has no base patch in PATCH_ORDER" % p
+
+
 @pytest.mark.parametrize("version", VERSIONS)
 def test_patches_apply(version):
     assert shutil.which("patch"), "GNU patch is not installed"
@@ -40,6 +45,6 @@ def test_patches_apply(version):
         src = pathlib.Path(tmp, "open-gpu-kernel-modules-" + version)
         assert src.is_dir(), os.listdir(tmp)
         for name in ORDER:
-            r = subprocess.run(["patch", "-p1", "-i", str(PATCHES / name)], cwd=src,
+            r = subprocess.run(["patch", "-p1", "-i", str(repo.patch_for(name, version))], cwd=src,
                                stdin=subprocess.DEVNULL, capture_output=True, text=True)
             assert r.returncode == 0, "%s on %s:\n%s%s" % (name, version, r.stdout, r.stderr)

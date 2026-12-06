@@ -62,9 +62,20 @@ PATCH_ORDER=(
     ecc-fbpa-static.patch
     ecc-reporting.patch
 )
+# A patch NVIDIA's source has moved under can be replaced for newer drivers:
+# patches/<major>/<name> is used for driver major >= <major> (highest match
+# wins); otherwise the base patches/<name>.
+VERSION_MAJOR="${VERSION%%.*}"
+mapfile -t OVERRIDE_MAJORS < <(find "${PATCH_DIR}" -mindepth 1 -maxdepth 1 -type d -regex '.*/[0-9]+' -printf '%f\n' | sort -rn)
 PATCH_FILES=()
 for name in "${PATCH_ORDER[@]}"; do
     p="${PATCH_DIR}/${name}"
+    for m in "${OVERRIDE_MAJORS[@]}"; do
+        if (( VERSION_MAJOR >= m )) && [[ -f "${PATCH_DIR}/${m}/${name}" ]]; then
+            p="${PATCH_DIR}/${m}/${name}"
+            break
+        fi
+    done
     [[ -f "${p}" ]] || die "Missing patch: ${p}"
     PATCH_FILES+=("${p}")
 done

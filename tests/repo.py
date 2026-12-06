@@ -27,6 +27,18 @@ def versions():
     return [v for v in lines if re.fullmatch(r"\d+\.\d+\.\d+", v)]
 
 
+def patch_for(name, version):
+    """The patch file build.sh uses for `name` on driver `version`."""
+    patches = ROOT / "driver" / "patches"
+    major = int(version.split(".")[0])
+    overrides = sorted((int(d.name) for d in patches.iterdir()
+                        if d.is_dir() and d.name.isdigit()), reverse=True)
+    for m in overrides:
+        if major >= m and (patches / str(m) / name).is_file():
+            return patches / str(m) / name
+    return patches / name
+
+
 def patch_order():
     text = (ROOT / "driver" / "build.sh").read_text()
     m = re.search(r"PATCH_ORDER=\(\n(.*?)\n\)", text, re.S)
